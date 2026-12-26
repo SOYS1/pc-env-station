@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本机环境检测站</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<!--LOCAL_TOKEN-->
+<div class="sheet">
+
+  <header class="topline">
+    <div class="brand">
+      <h1>本机环境检测站</h1>
+      <span class="issue">PC ENVIRONMENT STATION · 本机只读检测</span>
+    </div>
+    <div class="top-actions">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深浅色">☾ 切换深色</button>
+      <button class="theme-btn" id="copyAllBtn" type="button" title="复制当前页面展示的纯文本（纯本地剪贴板）">复制整段文本</button>
+    </div>
+  </header>
+
+  <div class="banner">
+    <span class="tag">本机实测</span>
+    <p><strong>全部检测在本机完成，不联网上传。</strong>
+       仅做只读查询；缺失、超时或未安装统一显示「未检测到」，不推测、不补默认值。点击「开始检测」后由本机服务串行采集，完成后可导出档案。</p>
+  </div>
+
+  <div class="toolbar" role="toolbar" aria-label="主要操作">
+    <button class="act primary" id="scanBtn" type="button">▶ 开始检测</button>
+    <button class="act" id="exportMdBtn" type="button" disabled>导出 pc-profile.md</button>
+    <button class="act" id="exportJsonBtn" type="button" disabled>导出 pc-profile.json</button>
+    <span class="toolbar-note" id="lastScanNote">尚未检测 · 请先点击「开始检测」</span>
+  </div>
+
+  <div class="progress" id="progress" hidden>
+    <div class="progress-head">
+      <span id="progressText">正在执行本机只读检测…</span>
+      <span id="progressElapsed">已用时 0.0 s</span>
+    </div>
+    <div class="progress-bar" aria-hidden="true"><i></i></div>
+  </div>
+
+  <div class="meta-strip" id="metaStrip" hidden>
+    <span>检测时间：<b id="metaDetectedAt">—</b></span>
+    <span>采样时刻：<b id="metaSampleTime">—</b></span>
+    <span>采集耗时：<b id="metaElapsed">—</b></span>
+    <span>检测方式：<b id="metaMethod">—</b></span>
+  </div>
+
+  <div class="pending" id="pendingHint">尚未执行检测，下方六大分区将在点击「开始检测」后填入本机实测结果。</div>
+
+  <div class="degraded" id="degraded" hidden>
+    <span class="badge">降级提示</span>
+    <div><b id="degradedTitle">本次检测部分步骤未完成</b><span id="degradedSteps"></span></div>
+  </div>
+
+  <div class="export-info" id="exportInfo" hidden>
+    <h3>导出范围与目标路径</h3>
+    <p class="export-scope">字段范围：检测清单 2.2 的八节内容（系统、硬件、开发环境、浏览器、网络、AI 工具、性能上限、并行任务建议）与 2.3 字段表全部字段；缺失写「未检测到」，JSON 写 <code>null</code>。不导出密钥、环境变量值、命令参数或目录内文件。</p>
+    <ul class="target-list" id="targetList"></ul>
+    <p class="export-hint">覆盖已有文件前会弹出确认，默认「取消」；导出内容由服务端缓存的本次结果生成，与页面一致。</p>
+  </div>
+
+  <section class="alerts" id="alerts" aria-label="异常项提醒" hidden>
+    <div class="alerts-head">异常项提醒</div>
+    <div id="alertList"></div>
+  </section>
+
+  <!-- 1 硬件 -->
+  <details class="section" open>
+    <summary class="section-head">
+      <h2><span class="no">01</span>硬件</h2>
+      <span class="desc">CPU · 内存 · 显卡 · 硬盘 · 显示器</span>
+    </summary>
+    <div class="cards" id="sec-hardware"></div>
+  </details>
+
+  <!-- 2 系统 -->
+  <details class="section" open>
+    <summary class="section-head">
+      <h2><span class="no">02</span>系统</h2>
+      <span class="desc">版本 · 架构 · 运行时长 · 实时占用</span>
+    </summary>
+    <div class="cards two" id="sec-system"></div>
+  </details>
+
+  <!-- 3 开发环境 -->
+  <details class="section" open>
+    <summary class="section-head">
+      <h2><span class="no">03</span>开发环境</h2>
+      <span class="desc">运行时与包管理器 · 只记录版本与安装路径</span>
+    </summary>
+    <table>
+      <caption>开发工具（工具名 / 版本 / 安装路径）</caption>
+      <thead><tr><th style="width:130px">工具</th><th style="width:220px">版本</th><th>安装路径</th></tr></thead>
+      <tbody id="tbl-devtools"></tbody>
+    </table>
+    <table class="mt">
+      <caption>包管理器（名称 / 版本 / 安装路径）</caption>
+      <thead><tr><th style="width:130px">名称</th><th style="width:220px">版本</th><th>安装路径</th></tr></thead>
+      <tbody id="tbl-pkg"></tbody>
+    </table>
+  </details>
+
+  <!-- 4 浏览器 -->
+  <details class="section" open>
+    <summary class="section-head">
+      <h2><span class="no">04</span>浏览器</h2>
+      <span class="desc">已安装浏览器及版本，Chrome 为主</span>
+    </summary>
+    <div class="cards" id="sec-browsers"></div>
+  </details>
+
+  <!-- 5 网络 -->
+  <details class="section" open>
+    <summary class="section-head">
+      <h2><span class="no">05</span>网络</h2>
+      <span class="desc">代理状态与端口占用 · 端口只列端口号与进程名</span>
+    </summary>
+    <div class="cards" id="sec-network"></div>
+    <table class="mt">
+      <caption>常用端口占用（只列端口与进程名，不采集命令参数或凭据）</caption>
+      <thead><tr><th style="width:140px">端口</th><th>进程名</th></tr></thead>
+      <tbody id="tbl-ports"></tbody>
+    </table>
+  </details>
+
+  <!-- 6 AI 工具 -->
+  <details class="section" open>
+    <summary class="section-head">
+      <h2><span class="no">06</span>AI 工具</h2>
+      <span class="desc">coding agent 及配置目录位置 · 只报位置，不读密钥</span>
+    </summary>
+    <table>
+      <caption>已装 coding agent（仅检查是否存在，不执行命令）</caption>
+      <thead><tr><th style="width:200px">工具</th><th style="width:180px">状态</th><th>说明</th></tr></thead>
+      <tbody id="tbl-agents"></tbody>
+    </table>
+    <div class="cards two mt" id="sec-ai-dirs"></div>
+  </details>
+
+  <section class="limits" id="limitsSection">
+    <div class="section-head">
+      <h2><span class="no">07</span>性能上限与并行任务建议</h2>
+      <span class="desc">由本机实测字段自动推导，可按需手动微调后导出</span>
+    </div>
+    <div class="limits-grid">
+      <div class="limit-box">
+        <div class="limit-head">
+          <span class="k">这台机器的性能上限</span>
+          <span class="source-pill" id="limitsSource">自动推导</span>
+        </div>
+        <textarea id="limitSummary" rows="5" readonly aria-label="这台机器的性能上限"></textarea>
+      </div>
+      <div class="limit-box">
+        <div class="limit-head">
+          <span class="k">并行任务建议</span>
+          <span class="source-pill" id="limitsSource2">自动推导</span>
+        </div>
+        <textarea id="limitParallel" rows="5" readonly aria-label="并行任务建议"></textarea>
+      </div>
+    </div>
+    <div class="limits-actions">
+      <button class="act" id="editLimitsBtn" type="button" disabled>手动微调</button>
+      <button class="act" id="resetLimitsBtn" type="button" disabled>恢复自动推导</button>
+      <span class="limits-note">微调内容随导出请求传给服务端，服务端标注「【手动调整】」后与导出文件同步，不改动自动推导的页面原始值。</span>
+    </div>
+  </section>
+
+  <aside class="security">
+    <h3>安全与性能口径</h3>
+    <p>全部检测在本机完成、不联网上传；绝不读取或导出密钥、token、密码、cookie；环境变量只列名称不列值；AI 工具只报配置目录位置。
+       采样设间隔、串行执行、禁止高并发全盘扫描，单次完整检测控制在 30 秒内，页面关闭即退出本地服务、不常驻后台。</p>
+  </aside>
+
+  <footer>
+    <span>本机环境检测站 · 本机实测，未检测到不推测、未修改系统配置</span>
+    <span>奥罗金骨白 / 报纸分区 · 深浅色可切换</span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="overwriteDialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" hidden>
+  <div class="modal-card">
+    <h3 id="dialogTitle">目标文件已存在，是否覆盖？</h3>
+    <p id="dialogDesc"></p>
+    <ul class="target-list" id="dialogTargets"></ul>
+    <p class="export-scope">导出字段范围：检测清单 2.2 八节与 2.3 字段表全部字段，缺失写「未检测到」/ <code>null</code>；不含任何凭据或目录内文件。</p>
+    <div class="modal-actions">
+      <button class="act primary" id="dialogCancel" type="button">取消</button>
+      <button class="act" id="dialogConfirm" type="button">确认覆盖</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
