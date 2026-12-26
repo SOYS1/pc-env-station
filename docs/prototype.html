@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本机环境检测站 · 阶段0 视觉与布局确认稿</title>
+<style>
+  :root {
+    --paper: #f6f3ea;
+    --paper-2: #efebe0;
+    --card: #fbf9f3;
+    --ink: #1d232c;
+    --ink-soft: #4c5563;
+    --ink-mute: #727b88;
+    --line: #c9c0ad;
+    --line-soft: #ddd6c7;
+    --gold: #a8843c;
+    --gold-line: #b9954c;
+    --gold-wash: #f3ead5;
+    --danger: #a6322c;
+    --danger-wash: #fbebe8;
+    --danger-line: #d9a39e;
+    --warn: #8b5e1a;
+    --radius: 4px;
+    --shadow: 0 1px 2px rgba(29, 35, 44, .06);
+  }
+  html[data-theme="dark"] {
+    --paper: #141922;
+    --paper-2: #1b212c;
+    --card: #1c222d;
+    --ink: #eee9dd;
+    --ink-soft: #bfc4cc;
+    --ink-mute: #8d96a3;
+    --line: #3c4452;
+    --line-soft: #2e3643;
+    --gold: #d4b26d;
+    --gold-line: #a8843c;
+    --gold-wash: #2a261e;
+    --danger: #f08a80;
+    --danger-wash: #342222;
+    --danger-line: #7d403c;
+    --warn: #dfb26a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.65 "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sheet { max-width: 1180px; margin: 0 auto; padding: 28px 32px 64px; }
+  .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--ink); padding-bottom: 10px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand h1 { margin: 0; font-size: 26px; letter-spacing: .06em; font-weight: 700; }
+  .issue { font-size: 12px; color: var(--ink-mute); letter-spacing: .12em; }
+  .theme-btn {
+    min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px;
+  }
+  .theme-btn:hover { border-color: var(--gold-line); }
+
+  .banner {
+    margin-top: 16px; padding: 14px 18px; background: var(--gold-wash);
+    border-left: 3px solid var(--gold-line); border-top: 1px solid var(--line-soft);
+    border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft);
+    border-radius: var(--radius);
+  }
+  .banner .tag { display: inline-block; font-size: 11px; letter-spacing: .14em; color: var(--gold); font-weight: 700; margin-right: 10px; }
+  .banner p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+  .banner strong { color: var(--ink); }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 20px 0 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); }
+  button.act {
+    min-height: 44px; padding: 0 18px; border-radius: var(--radius); font: inherit; font-size: 14px;
+    cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+  }
+  button.act:hover { border-color: var(--gold-line); transform: translateY(-1px); }
+  button.act.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button.act.primary:hover { border-color: var(--gold-line); }
+  .toolbar-note { font-size: 12px; color: var(--ink-mute); margin-left: auto; }
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(12px);
+    background: var(--ink); color: var(--paper); border: 1px solid var(--gold-line);
+    padding: 10px 18px; border-radius: var(--radius); font-size: 13px; opacity: 0;
+    pointer-events: none; transition: opacity 160ms ease, transform 160ms ease; z-index: 9;
+    max-width: calc(100vw - 32px); text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .alerts { display: grid; gap: 10px; margin: 18px 0 26px; }
+  .alert {
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px;
+    background: var(--danger-wash); border: 1px solid var(--danger-line);
+    border-left: 3px solid var(--danger); border-radius: var(--radius); font-size: 13px;
+  }
+  .alert .badge {
+    flex: 0 0 auto; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    color: var(--danger); border: 1px solid var(--danger-line); border-radius: 2px; padding: 1px 7px; margin-top: 2px;
+  }
+  .alert b { color: var(--danger); }
+  .alert span { color: var(--ink-soft); }
+
+  .section { border-top: 2px solid var(--ink); margin-top: 30px; padding-top: 12px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .section-head h2 { margin: 0; font-size: 20px; letter-spacing: .05em; }
+  .section-head h2 .no { color: var(--gold); font-size: 13px; margin-right: 10px; letter-spacing: .12em; }
+  .section-head .desc { font-size: 12px; color: var(--ink-mute); }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field {
+    background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius);
+    padding: 12px 14px; box-shadow: var(--shadow); min-width: 0;
+  }
+  .field .k { font-size: 12px; color: var(--ink-mute); letter-spacing: .04em; }
+  .field .v { font-size: 15px; font-weight: 600; color: var(--ink); margin-top: 3px; word-break: break-word; }
+  .field .sub { font-size: 12px; color: var(--ink-soft); margin-top: 3px; word-break: break-all; }
+  .field.span-2 { grid-column: span 2; }
+  .field.span-3 { grid-column: span 3; }
+
+  .field.alert-field { border-color: var(--danger-line); border-left: 3px solid var(--danger); background: var(--danger-wash); }
+  .field.alert-field .v, .field.alert-field .sub { color: var(--danger); }
+  .field.missing .v { color: var(--ink-mute); font-style: italic; font-weight: 500; }
+  .missing-pill, .sample-pill {
+    display: inline-block; font-size: 11px; letter-spacing: .06em; padding: 0 6px; border-radius: 2px;
+    margin-left: 6px; vertical-align: 1px; font-style: normal; font-weight: 500;
+  }
+  .missing-pill { color: var(--ink-mute); border: 1px dashed var(--line); }
+  .sample-pill { color: var(--gold); border: 1px solid var(--gold-line); }
+  .field.alert-field .sample-pill { color: var(--danger); border-color: var(--danger-line); }
+
+  .meter { height: 5px; background: var(--line-soft); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .meter > i { display: block; height: 100%; background: var(--gold-line); }
+  .meter > i.danger { background: var(--danger); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); font-size: 13px; }
+  caption { caption-side: top; text-align: left; font-size: 12px; color: var(--ink-mute); padding-bottom: 8px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+  th { color: var(--ink-mute); font-weight: 600; font-size: 12px; background: var(--paper-2); }
+  tr:last-child td { border-bottom: 0; }
+  td code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--ink-soft); }
+  tr.row-alert td { background: var(--danger-wash); color: var(--danger); }
+  tr.row-alert td code { color: var(--danger); }
+  td .missing-pill { margin-left: 0; }
+
+  .security { margin-top: 32px; padding: 16px 18px; border: 1px solid var(--line); border-top: 2px solid var(--gold-line); border-radius: var(--radius); background: var(--paper-2); }
+  .security h3 { margin: 0 0 8px; font-size: 14px; letter-spacing: .06em; }
+  .security p { margin: 0; font-size: 12px; color: var(--ink-soft); line-height: 1.8; }
+  footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-mute); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .cards, .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field.span-3 { grid-column: span 2; }
+    .toolbar-note { margin-left: 0; width: 100%; }
+  }
+  @media (max-width: 600px) {
+    .sheet { padding: 18px 16px 44px; }
+    .brand h1 { font-size: 21px; }
+    .cards, .cards.two { grid-template-columns: 1fr; }
+    .field.span-2, .field.span-3 { grid-column: span 1; }
+    table { display: block; overflow-x: auto; }
+    .theme-btn, button.act { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="topline">
+    <div class="brand">
+      <h1>本机环境检测站</h1>
+      <span class="issue">PC ENVIRONMENT STATION · 阶段 0 视觉与布局确认稿</span>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深浅色">☾ 切换深色</button>
+  </header>
+
+  <div class="banner">
+    <span class="tag">原型示意</span>
+    <p><strong>这是阶段 0 静态页面原型，仅用于确认视觉风格、分区结构和字段排布。</strong>
+       所有数值均为示意假数据，未连接任何真实检测；「开始检测」与两个导出按钮只给出提示，不会执行检测或写出文件。</p>
+  </div>
+
+  <div class="toolbar" role="toolbar" aria-label="主要操作（原型）">
+    <button class="act primary" type="button" data-proto="开始检测（原型按钮，暂不执行真实检测）">▶ 开始检测</button>
+    <button class="act" type="button" data-proto="导出 pc-profile.md（原型按钮，阶段 1 接入）">导出 pc-profile.md</button>
+    <button class="act" type="button" data-proto="导出 pc-profile.json（原型按钮，阶段 1 接入）">导出 pc-profile.json</button>
+    <span class="toolbar-note">最近检测：—（原型稿无真实检测记录）</span>
+  </div>
+
+  <section class="alerts" aria-label="异常项提醒示范">
+    <div class="alert">
+      <span class="badge">异常 · 示范</span>
+      <div><b>磁盘快满：</b><span>D: 盘剩余 6.4 GB / 512 GB（1.3%），低于 10% 告警阈值，建议清理后继续安装与构建。</span></div>
+    </div>
+    <div class="alert">
+      <span class="badge">异常 · 示范</span>
+      <div><b>内存不足：</b><span>当前可用 1.1 GB / 15.79 GB（7%），低于 10% 告警阈值，建议关闭占用程序，避免并发重任务。</span></div>
+    </div>
+  </section>
+
+  <!-- 1 硬件 -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="no">01</span>硬件</h2>
+      <span class="desc">CPU · 内存 · 显卡 · 硬盘 · 显示器</span>
+    </div>
+    <div class="cards">
+      <div class="field">
+        <div class="k">CPU 型号</div>
+        <div class="v">12th Gen Intel Core i5-12400F <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">核心数 / 线程数</div>
+        <div class="v">6 核 / 12 线程 <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">内存总量与可用量</div>
+        <div class="v" style="color:var(--danger)">15.79 GB / 可用 1.1 GB <span class="sample-pill" style="color:var(--danger);border-color:var(--danger-line)">异常示范</span></div>
+        <div class="sub">可用占比 7%，低于 10% 阈值</div>
+        <div class="meter"><i class="danger" style="width:93%"></i></div>
+      </div>
+      <div class="field">
+        <div class="k">显卡型号</div>
+        <div class="v">Intel Arc B580 Graphics <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">显存</div>
+        <div class="v">约 4 GB <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">显示器分辨率 / 缩放</div>
+        <div class="v">2560 × 1440 · 100% <span class="sample-pill">原型示意</span></div>
+        <div class="sub">单屏，主显示器 \\.\DISPLAY1</div>
+      </div>
+      <div class="field span-3">
+        <div class="k">硬盘各分区容量与剩余空间</div>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:90px">分区</th><th>总容量</th><th>剩余空间</th><th>剩余占比</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>C:</td><td>512 GB</td><td>86.2 GB</td><td>16.8%</td><td>正常 <span class="sample-pill">原型示意</span></td></tr>
+            <tr class="row-alert"><td>D:</td><td>512 GB</td><td>6.4 GB</td><td>1.3%</td><td>磁盘快满 · 异常示范</td></tr>
+            <tr><td>E:</td><td>1024 GB</td><td>未检测到</td><td>—</td><td><span class="missing-pill">未检测到 · 样式示范</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 系统 -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="no">02</span>系统</h2>
+      <span class="desc">版本 · 架构 · 运行时长 · 实时占用</span>
+    </div>
+    <div class="cards two">
+      <div class="field">
+        <div class="k">操作系统版本</div>
+        <div class="v">Windows 11 家庭版 26H2（10.0.26300） <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">架构</div>
+        <div class="v">x64（64 位） <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">开机时长</div>
+        <div class="v">3 天 14 小时 22 分 <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">当前 CPU 占用率</div>
+        <div class="v">18% <span class="sample-pill">原型示意</span></div>
+        <div class="meter"><i style="width:18%"></i></div>
+      </div>
+      <div class="field">
+        <div class="k">当前内存占用率</div>
+        <div class="v">93% <span class="sample-pill" style="color:var(--danger);border-color:var(--danger-line)">异常示范</span></div>
+        <div class="sub">对应硬件区「内存不足」提醒</div>
+        <div class="meter"><i class="danger" style="width:93%"></i></div>
+      </div>
+      <div class="field missing">
+        <div class="k">缺失字段样式示范</div>
+        <div class="v">未检测到 <span class="missing-pill">未检测到 · 样式示范</span></div>
+        <div class="sub">探测失败或项目不存在时统一显示此文案，不做推测</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 开发环境 -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="no">03</span>开发环境</h2>
+      <span class="desc">运行时与包管理器 · 只记录版本与安装路径</span>
+    </div>
+    <table>
+      <caption>工具链示例（均为原型示意；包管理器单独列在下方）</caption>
+      <thead><tr><th style="width:130px">工具</th><th style="width:220px">版本</th><th>安装路径</th></tr></thead>
+      <tbody>
+        <tr><td>Node</td><td>v24.20.0 <span class="sample-pill">原型示意</span></td><td><code>C:\Program Files\nodejs\node.exe</code></td></tr>
+        <tr><td>Python</td><td>3.15.2 <span class="sample-pill">原型示意</span></td><td><code>C:\Users\soys\Python315\python.exe</code></td></tr>
+        <tr><td>Git</td><td>2.55.0 <span class="sample-pill">原型示意</span></td><td><code>C:\Program Files\Git\cmd\git.exe</code></td></tr>
+        <tr><td>Rust</td><td>rustc 1.99.1 <span class="sample-pill">原型示意</span></td><td><code>C:\Users\soys\.cargo\bin\rustc.exe</code></td></tr>
+        <tr><td>Java</td><td>17.0.21.1 (Temurin) <span class="sample-pill">原型示意</span></td><td><code>C:\Users\soys\Java\jdk-17.0.21.1+2\bin\java.exe</code></td></tr>
+        <tr><td>Go</td><td>未检测到 <span class="missing-pill">未检测到 · 样式示范</span></td><td><span class="missing-pill">未检测到</span></td></tr>
+        <tr><td>Docker</td><td>未检测到 <span class="missing-pill">未检测到 · 样式示范</span></td><td><span class="missing-pill">未检测到</span></td></tr>
+        <tr><td>Bun</td><td>未检测到 <span class="missing-pill">未检测到 · 样式示范</span></td><td><span class="missing-pill">未检测到</span></td></tr>
+      </tbody>
+    </table>
+    <div class="cards" style="margin-top:12px">
+      <div class="field"><div class="k">npm</div><div class="v">11.19.0 <span class="sample-pill">原型示意</span></div></div>
+      <div class="field"><div class="k">pnpm</div><div class="v">未检测到 <span class="missing-pill">未检测到 · 样式示范</span></div></div>
+      <div class="field"><div class="k">pip / cargo</div><div class="v">24.0 / 1.99.1 <span class="sample-pill">原型示意</span></div></div>
+    </div>
+  </section>
+
+  <!-- 4 浏览器 -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="no">04</span>浏览器</h2>
+      <span class="desc">已安装浏览器及版本，Chrome 为主</span>
+    </div>
+    <div class="cards">
+      <div class="field">
+        <div class="k">Google Chrome（主）</div>
+        <div class="v">158.0.8127.108 <span class="sample-pill">原型示意</span></div>
+        <div class="sub"><code>C:\Users\soys\AppData\Local\Google\Chrome\Application\chrome.exe</code></div>
+      </div>
+      <div class="field">
+        <div class="k">Microsoft Edge</div>
+        <div class="v">未检测到 <span class="missing-pill">未检测到 · 样式示范</span></div>
+      </div>
+      <div class="field">
+        <div class="k">Firefox</div>
+        <div class="v">未检测到 <span class="missing-pill">未检测到 · 样式示范</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 网络 -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="no">05</span>网络</h2>
+      <span class="desc">代理状态与端口占用 · 端口只列端口号与进程名</span>
+    </div>
+    <div class="cards" style="margin-bottom:12px">
+      <div class="field">
+        <div class="k">是否走代理</div>
+        <div class="v">本地代理软件在监听，系统代理未启用 <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">代理端口</div>
+        <div class="v">127.0.0.1:10808 <span class="sample-pill">原型示意</span></div>
+      </div>
+      <div class="field">
+        <div class="k">hosts 规则</div>
+        <div class="v">310 条指向 127.0.0.1 <span class="sample-pill">原型示意</span></div>
+        <div class="sub">影响 GitHub 等域名访问</div>
+      </div>
+    </div>
+    <table>
+      <caption>常用端口占用（只列端口与进程名，不采集命令参数或凭据）</caption>
+      <thead><tr><th style="width:140px">端口</th><th>进程名</th><th style="width:160px">状态</th></tr></thead>
+      <tbody>
+        <tr><td>10808</td><td>xray.exe <span class="sample-pill">原型示意</span></td><td>监听中</td></tr>
+        <tr><td>8080</td><td>steamwebhelper.exe <span class="sample-pill">原型示意</span></td><td>监听中</td></tr>
+        <tr><td>3000</td><td><span class="missing-pill">未检测到 · 样式示范</span></td><td>空闲</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6 AI 工具 -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="no">06</span>AI 工具</h2>
+      <span class="desc">coding agent 及配置目录位置 · 只报位置，不读密钥</span>
+    </div>
+    <table>
+      <caption>仅记录是否存在与配置目录路径，绝不读取配置文件内容</caption>
+      <thead><tr><th style="width:200px">工具</th><th>配置目录位置</th><th style="width:180px">说明</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code <span class="sample-pill">原型示意</span></td><td><code>~\.claude\</code></td><td>仅路径</td></tr>
+        <tr><td>OpenCode <span class="sample-pill">原型示意</span></td><td><code>~\.config\opencode\</code></td><td>仅路径</td></tr>
+        <tr><td>Codex <span class="sample-pill">原型示意</span></td><td><code>~\.codex\</code></td><td>仅路径</td></tr>
+        <tr><td>Gemini CLI <span class="sample-pill">原型示意</span></td><td><span class="missing-pill">未检测到 · 样式示范</span></td><td>未安装</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <aside class="security">
+    <h3>安全与性能口径（阶段 1 实现约束）</h3>
+    <p>全部检测在本机完成、不联网上传；绝不读取或导出密钥、token、密码、cookie；环境变量只列名称不列值；AI 工具只报配置目录位置。
+       采样设间隔、禁止高并发全盘扫描，单次完整检测控制在 30 秒内，页面打开时才检测、不常驻后台。</p>
+  </aside>
+
+  <footer>
+    <span>阶段 0 视觉与布局确认稿 · 所有数据均为原型示意，不代表本机实测</span>
+    <span>奥罗金骨白 / 报纸分区 · 深浅色可切换</span>
+  </footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  var toast = document.getElementById('toast');
+  var timer = null;
+
+  function setTheme(next) {
+    root.setAttribute('data-theme', next);
+    btn.textContent = next === 'dark' ? '☀ 切换浅色' : '☾ 切换深色';
+    try { localStorage.setItem('pc-env-station-theme', next); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('pc-env-station-theme'); } catch (e) {}
+  setTheme(saved === 'dark' || saved === 'light' ? saved : 'light');
+
+  btn.addEventListener('click', function () {
+    setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  function say(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(function () { toast.classList.remove('show'); }, 2600);
+  }
+  document.querySelectorAll('[data-proto]').forEach(function (el) {
+    el.addEventListener('click', function () { say('阶段 0 原型：' + el.getAttribute('data-proto')); });
+  });
+})();
+</script>
+</body>
+</html>
